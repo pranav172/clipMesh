@@ -1,0 +1,21 @@
+name: Keep Signaling Server Awake
+
+on:
+  schedule:
+    # Ping every 12 minutes to prevent Render free-tier spin-down
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Wake Render signaling server
+        run: |
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 45 "https://clipmesh-signaling.onrender.com/health" || echo "000")
+          echo "Health check HTTP status: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "Warning: signaling server returned $STATUS"
+          fi

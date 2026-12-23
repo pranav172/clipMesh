@@ -8,10 +8,14 @@ services:
     healthCheckPath: /health
     envVars:
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://clipmesh.vercel.app
       - key: REDIS_URL
         sync: false
       - key: TURN_URL
         sync: false
       - key: TURN_SECRET
+        sync: false
+      - key: TURN_USERNAME
+        sync: false
+      - key: TURN_CREDENTIAL
         sync: false
