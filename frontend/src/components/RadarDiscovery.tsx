@@ -118,37 +118,42 @@ export function RadarDiscovery({
           role="img"
           aria-label={radarCaption}
         >
-          <svg viewBox="0 0 220 220" className="h-full w-full" fill="none">
-            <defs>
-              <linearGradient id="clipmesh-sweep" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#D94F26" stopOpacity="0" />
-                <stop offset="100%" stopColor="#D94F26" stopOpacity="0.24" />
-              </linearGradient>
-            </defs>
+          {/* Live orange radar sweep as its own full-size layer so it always pivots at exact center (110, 110) */}
+          {isActivelyScanning && (
+            <svg
+              viewBox="0 0 220 220"
+              className="radar-sweep-arm pointer-events-none absolute inset-0 h-full w-full"
+              fill="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="clipmesh-sweep" x1="110" y1="30" x2="182" y2="38" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#D94F26" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#D94F26" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M110 110 L110 8 A102 102 0 0 1 182.12 37.88 Z"
+                fill="url(#clipmesh-sweep)"
+              />
+              <line
+                x1="110"
+                y1="110"
+                x2="110"
+                y2="8"
+                stroke="#D94F26"
+                strokeOpacity="0.55"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
 
+          <svg viewBox="0 0 220 220" className="h-full w-full" fill="none">
             {/* Subtle neutral concentric rings (no blue) */}
             <circle cx="110" cy="110" r="102" stroke="var(--border)" strokeWidth="1.5" />
             <circle cx="110" cy="110" r="72" stroke="var(--border)" strokeWidth="1.5" />
             <circle cx="110" cy="110" r="44" stroke="var(--border)" strokeWidth="1.5" />
-
-            {/* Live orange radar sweep when actually scanning */}
-            {isActivelyScanning && (
-              <g className="radar-sweep-arm" style={{ transformOrigin: "110px 110px" }}>
-                <path
-                  d="M110 110 L110 8 A102 102 0 0 1 182 38 Z"
-                  fill="url(#clipmesh-sweep)"
-                />
-                <line
-                  x1="110"
-                  y1="110"
-                  x2="110"
-                  y2="8"
-                  stroke="#D94F26"
-                  strokeOpacity="0.45"
-                  strokeWidth="1.25"
-                />
-              </g>
-            )}
 
             {/* Orange dots for discovered devices */}
             {devices.slice(0, DOT_POSITIONS.length).map((device, idx) => {
