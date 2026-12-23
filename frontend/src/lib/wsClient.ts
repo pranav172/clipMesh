@@ -18,9 +18,29 @@ function isLocalHostname(hostname: string): boolean {
   );
 }
 
+export function normalizeWebSocketUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  let normalized = trimmed
+    .replace(/^https:\/\//i, "wss://")
+    .replace(/^http:\/\//i, "ws://");
+  if (!/^wss?:\/\//i.test(normalized)) {
+    normalized = `wss://${normalized}`;
+  }
+  try {
+    const parsed = new URL(normalized);
+    if (!parsed.pathname || parsed.pathname === "/") {
+      parsed.pathname = "/ws";
+    }
+    return parsed.toString();
+  } catch {
+    return normalized;
+  }
+}
+
 export function resolveWebSocketUrl(): string {
   const configured = process.env.NEXT_PUBLIC_WS_URL?.trim();
-  if (configured) return configured;
+  if (configured) return normalizeWebSocketUrl(configured);
 
   if (typeof window === "undefined") {
     return "ws://localhost:8000/ws";

@@ -32,7 +32,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const pad2 = (n: number) => String(n).padStart(2, "0");
 
-  let statusDot = "bg-[var(--fg-muted)]";
+  let statusDot = "bg-[var(--fg-secondary)]";
   let statusText = "STANDBY";
 
   if (serverState === "offline") {
@@ -43,16 +43,16 @@ export function AppHeader({
     statusText = serverState === "reconnecting" ? "RECONNECTING…" : "CONNECTING…";
   } else if (pairedCount > 0) {
     statusDot = "bg-[var(--online)]";
-    statusText = `CONNECTED / ${pad2(pairedCount)} ${pairedCount === 1 ? "PEER" : "PEERS"} / ONLINE`;
+    statusText = `ONLINE / ${pad2(pairedCount)} ${pairedCount === 1 ? "PEER" : "PEERS"}`;
   } else if (!discoveryEnabled) {
-    statusDot = "bg-[var(--fg-muted)]";
-    statusText = "DISCOVERY PAUSED";
+    statusDot = "bg-[var(--fg-secondary)]";
+    statusText = "PAUSED";
   } else if (deviceCount > 0) {
     statusDot = "bg-[var(--online)]";
-    statusText = `FOUND / ${pad2(deviceCount)} ${deviceCount === 1 ? "DEVICE" : "DEVICES"}`;
+    statusText = `ONLINE / ${pad2(deviceCount)} ${deviceCount === 1 ? "PEER" : "PEERS"}`;
   } else {
     statusDot = "bg-[var(--accent)]";
-    statusText = latencyMs ? `SEARCHING / ${latencyMs}MS` : "SEARCHING";
+    statusText = latencyMs ? `SCANNING / ${latencyMs}MS` : "SCANNING";
   }
 
   return (
@@ -60,30 +60,25 @@ export function AppHeader({
       className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="safe-area-x flex h-13 items-center justify-between gap-3 sm:px-5">
-        {/* Wordmark + mono status readout */}
+      <div className="safe-area-x mx-auto flex h-16 max-w-[960px] items-center justify-between gap-4 sm:px-6">
+        {/* Brand wordmark + split-orange geometric mark */}
         <div className="flex min-w-0 items-center gap-4">
-          <div className="flex shrink-0 items-center gap-2">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]"
-              aria-hidden="true"
-            />
+          <div className="flex shrink-0 items-center gap-2.5">
+            <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
+              <rect width="24" height="24" rx="4" fill="#252621" />
+              <path d="M4 20V4H20L4 20Z" fill="#D94F26" />
+            </svg>
             <span
               translate="no"
-              className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--fg)]"
+              className="text-[20px] font-semibold tracking-[-0.03em] text-[var(--fg)]"
             >
-              ClipMesh
+              clipmesh<span className="text-[var(--accent)]">.</span>
             </span>
           </div>
 
-          <span
-            className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
-            aria-hidden="true"
-          />
-
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="hidden items-center gap-2 border-l border-[var(--border)] pl-4 sm:flex">
             <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-[1px] ${statusDot}`}
+              className={`h-2 w-2 shrink-0 rounded-full ${statusDot}`}
               aria-hidden="true"
             />
             {serverState === "offline" ? (
@@ -92,14 +87,14 @@ export function AppHeader({
                 onClick={onReconnect}
                 className="tech-label inline-flex items-center gap-1.5 text-[var(--danger)] hover:underline"
               >
-                <RefreshCw className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                <RefreshCw className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                 OFFLINE — RETRY
               </button>
             ) : (
               <span
                 aria-live="polite"
                 translate="no"
-                className="tech-label truncate text-[var(--fg-secondary)]"
+                className="tech-label text-[var(--fg-secondary)]"
               >
                 {statusText}
               </span>
@@ -107,41 +102,43 @@ export function AppHeader({
           </div>
         </div>
 
-        {/* Minimal utility actions */}
-        <nav aria-label="Workspace Controls" className="flex shrink-0 items-center gap-1.5">
+        {/* Minimal ≥44px utility actions */}
+        <nav aria-label="Workspace Controls" className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onOpenPairModal}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[32px]"
-            aria-label="Pair Using QR Code or PIN"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
+            aria-label="Pair with QR Code or PIN"
           >
-            <QrCode className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
-            <span className="hidden sm:inline">Pair</span>
+            <QrCode className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
+            <span className="hidden sm:inline">Code</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenHistory}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[32px]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
             aria-label={`Open Clipboard History (${historyCount} items)`}
           >
-            <History className="h-3.5 w-3.5 text-[var(--fg-secondary)]" strokeWidth={1.5} aria-hidden="true" />
-            <span className="hidden sm:inline">Log</span>
-            <span className="tabular-nums text-[var(--fg-muted)]">
-              {String(historyCount).padStart(2, "0")}
-            </span>
+            <History className="h-4 w-4 text-[var(--fg-secondary)]" strokeWidth={1.75} aria-hidden="true" />
+            <span className="hidden sm:inline">History</span>
+            {historyCount > 0 && (
+              <span className="tabular-nums font-mono text-[12px] text-[var(--fg-secondary)]">
+                {pad2(historyCount)}
+              </span>
+            )}
           </button>
 
           <button
             type="button"
             onClick={onToggleTheme}
-            className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] transition-colors hover:border-[var(--fg)] hover:text-[var(--fg)] sm:h-[32px] sm:w-[32px]"
+            className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
             aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? (
-              <Sun className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Moon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
         </nav>

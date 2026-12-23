@@ -135,14 +135,14 @@ export function SharedWorkspace({
         ? "LAN DIRECT"
         : "DIRECT P2P"
       : channelState === "connecting"
-      ? "NEGOTIATING P2P…"
+      ? "CONNECTING P2P…"
       : e2eeFingerprint
       ? "E2EE RELAY"
-      : "WS RELAY";
+      : "RELAY";
 
   return (
     <section
-      className="safe-area-x relative mx-auto flex w-full max-w-3xl flex-col gap-5 pb-14 pt-6 sm:px-8 sm:pt-7"
+      className="safe-area-x relative mx-auto flex w-full max-w-[640px] flex-col gap-6 pb-12 pt-8 sm:pt-10"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -155,39 +155,39 @@ export function SharedWorkspace({
     >
       {isDragging && (
         <div
-          className="pointer-events-none fixed inset-4 z-40 flex select-none flex-col items-center justify-center rounded-[6px] border border-dashed border-[var(--accent)] bg-[var(--bg)]/95"
+          className="pointer-events-none fixed inset-4 z-40 flex select-none flex-col items-center justify-center rounded-[8px] border border-dashed border-[var(--accent)] bg-[var(--bg)]/95"
           aria-hidden="true"
         >
-          <p className="tech-label text-[var(--accent)]">Drop to Send</p>
-          <p className="mt-1 text-[16px] font-semibold text-[var(--fg)]">{peer.name}</p>
+          <p className="tech-label text-[var(--accent)]">Drop File to Send</p>
+          <p className="mt-1 text-[17px] font-semibold text-[var(--fg)]">{peer.name}</p>
         </div>
       )}
 
-      {/* Connected Peer Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+      {/* Connected peer header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={onBackToRadar}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] transition-colors hover:border-[var(--fg)] hover:text-[var(--fg)]"
+            className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
             aria-label="Back to Nearby Devices"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
           <DeviceAvatar type={peer.device_type} size="md" status="paired" />
           <div className="min-w-0">
-            <h1 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--fg)]">
+            <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--fg)]">
               {peer.name}
             </h1>
-            <p translate="no" className="tech-label mt-0.5 flex flex-wrap items-center gap-x-2 text-[var(--fg-muted)]">
+            <p translate="no" className="tech-label mt-0.5 flex flex-wrap items-center gap-x-2 text-[var(--fg-secondary)]">
               <span className="text-[var(--online)]">{routeLabel}</span>
-              <span>/</span>
+              <span>·</span>
               <span>{peer.os}</span>
               {e2eeFingerprint && (
                 <>
-                  <span>/</span>
+                  <span>·</span>
                   <span className="inline-flex items-center gap-1">
-                    <Lock className="h-2.5 w-2.5" strokeWidth={1.5} aria-hidden="true" />
+                    <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                     {e2eeFingerprint}
                   </span>
                 </>
@@ -196,21 +196,21 @@ export function SharedWorkspace({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onToggleTrust}
             aria-pressed={isTrusted}
-            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-[4px] border px-2.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border px-3 text-[14px] font-medium transition-colors active:translate-y-px ${
               isTrusted
                 ? "border-[var(--online)] bg-[var(--online-soft)] text-[var(--online)]"
-                : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--fg)]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--fg)]"
             }`}
           >
             {isTrusted ? (
-              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <ShieldOff className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <ShieldOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span className="hidden sm:inline">{isTrusted ? "Trusted" : "Trust"}</span>
           </button>
@@ -218,24 +218,22 @@ export function SharedWorkspace({
           <button
             type="button"
             onClick={onDisconnect}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-secondary)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px] font-medium text-[var(--fg)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)] active:translate-y-px"
           >
-            <Unplug className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            <Unplug className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>Disconnect</span>
           </button>
         </div>
       </div>
 
-      {/* Multi-device Room Strip */}
+      {/* Multi-device Room switcher */}
       {pairedPeers.length > 1 && (
         <div
-          className="flex flex-wrap items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+          className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-3"
           role="group"
           aria-label="Paired Devices"
         >
-          <span className="tech-label mr-1 text-[var(--fg-muted)]">
-            Room ({String(pairedPeers.length).padStart(2, "0")}):
-          </span>
+          <span className="tech-label mr-1 text-[var(--fg-secondary)]">Room:</span>
           {pairedPeers.map((p) => {
             const active = !broadcastAll && p.id === peer.id;
             return (
@@ -244,10 +242,10 @@ export function SharedWorkspace({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelectPeer(p)}
-                className={`min-h-[28px] rounded-[3px] border px-2.5 font-mono text-[11px] uppercase tracking-[0.05em] transition-colors ${
+                className={`min-h-[36px] rounded-[6px] border px-3 text-[14px] font-medium transition-colors ${
                   active
                     ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]"
-                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-secondary)] hover:border-[var(--fg)]"
+                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--fg)]"
                 }`}
               >
                 {p.name}
@@ -258,7 +256,7 @@ export function SharedWorkspace({
             type="button"
             aria-pressed={broadcastAll}
             onClick={onToggleBroadcastAll}
-            className={`ml-auto min-h-[28px] rounded-[3px] border px-2.5 font-mono text-[11px] uppercase tracking-[0.05em] transition-colors ${
+            className={`ml-auto min-h-[36px] rounded-[6px] border px-3 text-[14px] font-medium transition-colors ${
               broadcastAll
                 ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
                 : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
@@ -269,13 +267,13 @@ export function SharedWorkspace({
         </div>
       )}
 
-      {/* Flat Industrial Composer */}
+      {/* Flat composer */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           submitDraft();
         }}
-        className="overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--surface)]"
+        className="overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--surface)]"
         noValidate
       >
         <label htmlFor="clip-composer" className="sr-only">
@@ -299,21 +297,21 @@ export function SharedWorkspace({
           rows={3}
           aria-invalid={Boolean(draftError)}
           aria-describedby={draftError ? "clip-composer-error" : undefined}
-          placeholder={`Paste or type text, URL, or drop a file… (${sendShortcut})`}
-          className="w-full resize-none bg-transparent px-4 py-3 text-base leading-relaxed text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none sm:text-[14px]"
+          placeholder={`Type or paste text, link, or drop a file… (${sendShortcut})`}
+          className="w-full resize-none bg-transparent px-4 py-3.5 text-[16px] leading-[1.55] text-[var(--fg)] placeholder:text-[var(--fg-secondary)] focus:outline-none"
         />
 
         {draftError && (
-          <p id="clip-composer-error" role="alert" className="px-4 pb-2 text-[12px] text-[var(--danger)]">
+          <p id="clip-composer-error" role="alert" className="px-4 pb-3 text-[14px] text-[var(--danger)]">
             {draftError}
           </p>
         )}
 
         {transfer && (
-          <div className="border-t border-[var(--border)] bg-[var(--bg)] px-4 py-2.5" aria-live="polite">
+          <div className="border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3" aria-live="polite">
             <div className="flex items-center justify-between gap-2">
-              <span className="tech-label truncate text-[var(--fg-secondary)]">
-                {transfer.direction === "sending" ? "TX" : "RX"} / {transfer.fileName}
+              <span className="tech-label truncate text-[var(--fg)]">
+                {transfer.direction === "sending" ? "Sending" : "Receiving"} · {transfer.fileName}
               </span>
               <div className="flex shrink-0 items-center gap-2">
                 <span className="tech-label text-[var(--accent)]">
@@ -323,10 +321,10 @@ export function SharedWorkspace({
                   <button
                     type="button"
                     onClick={onCancelTransfer}
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-[2px] text-[var(--fg-muted)] hover:text-[var(--danger)]"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[var(--fg-secondary)] hover:text-[var(--danger)]"
                     aria-label="Cancel File Transfer"
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -336,10 +334,10 @@ export function SharedWorkspace({
               aria-valuenow={Math.round((transfer.loaded / Math.max(1, transfer.fileSize)) * 100)}
               aria-valuemin={0}
               aria-valuemax={100}
-              className="mt-1.5 h-1 w-full bg-[var(--border)]"
+              className="mt-2 h-1.5 w-full rounded-[2px] bg-[var(--border)]"
             >
               <div
-                className="h-full origin-left bg-[var(--accent)] transition-transform duration-150"
+                className="h-full origin-left rounded-[2px] bg-[var(--accent)] transition-transform duration-150"
                 style={{
                   transform: `scaleX(${Math.min(1, transfer.loaded / Math.max(1, transfer.fileSize))})`,
                 }}
@@ -348,14 +346,14 @@ export function SharedWorkspace({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onPasteFromClipboard}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[30px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px] font-medium text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
             >
-              <ClipboardPaste className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
+              <ClipboardPaste className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
               Paste
             </button>
 
@@ -373,87 +371,87 @@ export function SharedWorkspace({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[30px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px] font-medium text-[var(--fg)] transition-colors hover:border-[var(--fg)] active:translate-y-px"
             >
-              <Paperclip className="h-3.5 w-3.5 text-[var(--fg-secondary)]" strokeWidth={1.5} aria-hidden="true" />
+              <Paperclip className="h-4 w-4 text-[var(--fg-secondary)]" strokeWidth={1.75} aria-hidden="true" />
               File
             </button>
 
-            <label className="ml-1 inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--fg-muted)] hover:text-[var(--fg)]">
+            <label className="ml-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-1 text-[14px] text-[var(--fg-secondary)] hover:text-[var(--fg)]">
               <input
                 type="checkbox"
                 checked={autoSyncEnabled}
                 onChange={onToggleAutoSync}
-                className="h-3.5 w-3.5 rounded-[2px] border-[var(--border-strong)] accent-[var(--accent)]"
+                className="h-4 w-4 rounded-[3px] border-[var(--border-strong)] accent-[var(--accent)]"
               />
-              Auto
+              Auto-sync
             </label>
           </div>
 
           <button
             type="submit"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] bg-[var(--accent)] px-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-[30px]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] bg-[var(--accent)] px-5 text-[15px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] active:translate-y-px"
           >
-            <Send className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+            <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Send
           </button>
         </div>
       </form>
 
-      {/* Shared Clipboard Stream (flat ruled rows) */}
-      <div className="overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2">
-          <span className="tech-label text-[var(--fg-muted)]">
-            Shared Clipboard — {String(clips.length).padStart(2, "0")}
-          </span>
-          <span className="tech-label text-[var(--fg-muted)]">
-            {pasteShortcut} Anywhere
+      {/* Shared clipboard stream */}
+      <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="tech-label text-[var(--fg-secondary)]">
+            Shared Clipboard ({String(clips.length).padStart(2, "0")})
+          </h2>
+          <span className="text-[13px] text-[var(--fg-secondary)]">
+            Press {pasteShortcut} anywhere to send
           </span>
         </div>
 
         {clips.length === 0 ? (
-          <div className="px-4 py-10 text-center">
-            <p className="text-[14px] font-medium text-[var(--fg)]">
-              Ready to exchange
-            </p>
-            <p className="mt-1 text-[13px] text-[var(--fg-muted)]">
-              Type above, press {pasteShortcut}, tap “Paste”, or drop any file (up to 1.2&nbsp;MB on
-              relay, streaming on direct <span translate="no">P2P</span>).
+          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center">
+            <p className="text-[16px] font-medium text-[var(--fg)]">Ready to share</p>
+            <p className="mt-1.5 text-[14px] text-[var(--fg-secondary)]">
+              Type above, tap “Paste”, press {pasteShortcut}, or drop any image or file.
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-[var(--border)]">
+          <ul className="divide-y divide-[var(--border)] rounded-[8px] border border-[var(--border)] bg-[var(--surface)]">
             {clips.map((item) => {
               const isSent = item.direction === "sent";
               const isCopied = copiedId === item.id;
               const downloadUrl = item.objectUrl || item.dataUrl;
 
               return (
-                <li key={item.id} className="clip-list-item animate-clip-in px-4 py-3.5">
+                <li key={item.id} className="clip-list-item animate-clip-in px-4 py-4 sm:px-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--fg-secondary)]">
                       {item.kind === "link" ? (
-                        <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
+                        <Link2 className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={1.75} aria-hidden="true" />
                       ) : item.kind === "image" ? (
-                        <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[var(--fg-secondary)]" strokeWidth={1.5} aria-hidden="true" />
+                        <ImageIcon className="h-4 w-4 shrink-0 text-[var(--fg-secondary)]" strokeWidth={1.75} aria-hidden="true" />
                       ) : item.kind === "file" ? (
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--fg-secondary)]" strokeWidth={1.5} aria-hidden="true" />
+                        <FileText className="h-4 w-4 shrink-0 text-[var(--fg-secondary)]" strokeWidth={1.75} aria-hidden="true" />
                       ) : (
-                        <Copy className="h-3.5 w-3.5 shrink-0 text-[var(--fg-muted)]" strokeWidth={1.5} aria-hidden="true" />
+                        <Copy className="h-4 w-4 shrink-0 text-[var(--fg-secondary)]" strokeWidth={1.75} aria-hidden="true" />
                       )}
-                      <span translate="no" className="tech-label truncate text-[var(--fg-muted)]">
-                        {isSent ? `TX → ${peer.name}` : `RX ← ${item.fromDeviceName}`} /{" "}
-                        {formatRelativeTime(item.createdAt)} /{" "}
-                        {item.transport === "p2p" ? "P2P" : "RELAY"}
+                      <span className="truncate font-medium text-[var(--fg)]">
+                        {isSent ? `Sent to ${peer.name}` : item.fromDeviceName}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums shrink-0">{formatRelativeTime(item.createdAt)}</span>
+                      <span translate="no" className="tech-label hidden sm:inline">
+                        · {item.transport === "p2p" ? "P2P" : "RELAY"}
                       </span>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-2">
                       {item.text && (
                         <button
                           type="button"
                           onClick={() => handleCopyItem(item)}
-                          className={`inline-flex min-h-[28px] items-center gap-1 rounded-[4px] border px-2 font-mono text-[11px] uppercase tracking-[0.05em] transition-colors ${
+                          className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border px-3 text-[14px] font-medium transition-colors ${
                             isCopied
                               ? "border-[var(--online)] bg-[var(--online-soft)] text-[var(--online)]"
                               : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--fg)]"
@@ -461,12 +459,12 @@ export function SharedWorkspace({
                         >
                           {isCopied ? (
                             <>
-                              <Check className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                              <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                               Copied
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                              <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                               Copy
                             </>
                           )}
@@ -477,19 +475,19 @@ export function SharedWorkspace({
                           href={item.text.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex h-[28px] w-[28px] items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] hover:border-[var(--accent)]"
+                          className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] hover:border-[var(--accent)]"
                           aria-label="Open Link in New Tab"
                         >
-                          <ExternalLink className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                          <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         </a>
                       )}
                       {downloadUrl && (item.kind === "file" || item.kind === "image") && (
                         <a
                           href={downloadUrl}
                           download={item.fileName || "clipmesh-file"}
-                          className="inline-flex min-h-[28px] items-center gap-1 rounded-[4px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px] font-medium text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                         >
-                          <Download className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                          <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           Save
                         </a>
                       )}
@@ -497,7 +495,7 @@ export function SharedWorkspace({
                   </div>
 
                   {item.text && (
-                    <div className="mt-2 break-words whitespace-pre-wrap rounded-[4px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[14px] leading-relaxed text-[var(--fg)]">
+                    <div className="mt-3 break-words whitespace-pre-wrap rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[16px] leading-[1.55] text-[var(--fg)]">
                       {item.kind === "link" ? (
                         <a
                           href={item.text.trim()}
@@ -514,7 +512,7 @@ export function SharedWorkspace({
                   )}
 
                   {item.kind === "image" && downloadUrl && (
-                    <div className="mt-2 overflow-hidden rounded-[4px] border border-[var(--border)] bg-[var(--bg)]">
+                    <div className="mt-3 overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--bg)]">
                       <img
                         src={downloadUrl}
                         alt={item.fileName || "Shared image"}
@@ -525,8 +523,8 @@ export function SharedWorkspace({
                   )}
 
                   {(item.kind === "file" || item.kind === "image") && (
-                    <p className="tech-label mt-1.5 text-[var(--fg-muted)]">
-                      {item.fileName} / {formatBytes(item.fileSize)}
+                    <p className="mt-2 text-[14px] text-[var(--fg-secondary)]">
+                      {item.fileName} · {formatBytes(item.fileSize)}
                     </p>
                   )}
                 </li>

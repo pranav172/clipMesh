@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4F3ED" },
-    { media: "(prefers-color-scheme: dark)", color: "#171714" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F4EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#161613" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -33,7 +33,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
         <script
@@ -51,7 +51,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased selection:bg-[#DF5025]/20 selection:text-[#252621] dark:selection:text-[#F0EFE8]">
+      <body className="antialiased selection:bg-[#D94F26]/20 selection:text-[#252621] dark:selection:text-[#F2F1EA]">
         <a href="#main-content" className="skip-link">
           Skip to Main Content
         </a>

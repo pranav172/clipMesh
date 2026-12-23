@@ -37,7 +37,6 @@ import { SignalingClient } from "@/lib/wsClient";
 import { PeerConnectionManager } from "@/lib/webrtc";
 import { SessionE2EE, type EncryptedEnvelope } from "@/lib/e2ee";
 import { AppHeader } from "./AppHeader";
-import { DeviceSidebar } from "./DeviceSidebar";
 import { RadarDiscovery } from "./RadarDiscovery";
 import { PairCodeModal, PairingApprovalModal } from "./PairingModal";
 import { SharedWorkspace } from "./SharedWorkspace";
@@ -866,73 +865,64 @@ export function ClipMeshApp() {
         onReconnect={() => wsRef.current?.reconnectNow()}
       />
 
-      <div className="flex flex-1">
-        <DeviceSidebar
-          me={profile}
-          devices={devices}
-          activePeerId={activePeer && !showRadarWhilePaired ? activePeer.id : null}
-          pairPin={pairPin}
-          pendingTargetId={pendingTargetId}
-          trustedIds={trustedIds}
-          discoveryEnabled={discoveryEnabled}
-          onToggleDiscovery={handleToggleDiscovery}
-          onConnectDevice={handleConnectDevice}
-          onRenameSelf={handleRenameSelf}
-          onOpenPairModal={(tab) => {
-            setPairModalTab(tab);
-            setPairModalOpen(true);
-          }}
-        />
+      <main id="main-content" className="min-w-0 flex-1 outline-none" tabIndex={-1}>
+        {activePeer && !showRadarWhilePaired ? (
+          <SharedWorkspace
+            peer={activePeer}
+            pairedPeers={pairedPeers}
+            broadcastAll={broadcastAll}
+            channelState={peerChannelState}
+            p2pRoute={p2pRoute}
+            e2eeFingerprint={e2eeFingerprints[activePeer.id] || null}
+            clips={activePeerClips}
+            transfer={transfer}
+            isTrusted={trustedIds.includes(activePeer.id)}
+            autoSyncEnabled={autoSyncEnabled}
+            onSelectPeer={(peer) => {
+              setBroadcastAll(false);
+              setActivePeer(peer);
+            }}
+            onToggleBroadcastAll={() => setBroadcastAll((prev) => !prev)}
+            onCancelTransfer={() => rtcRef.current?.cancelActiveSend()}
+            onToggleAutoSync={handleToggleAutoSync}
+            onToggleTrust={handleToggleTrust}
+            onSendText={sendTextClip}
+            onSendFile={sendFileClip}
+            onPasteFromClipboard={handlePasteFromClipboard}
+            onBackToRadar={() => setShowRadarWhilePaired(true)}
+            onDisconnect={handleDisconnect}
+          />
+        ) : (
+          <RadarDiscovery
+            me={profile}
+            devices={devices}
+            history={history}
+            serverState={serverState}
+            pairPin={pairPin}
+            pendingTargetId={pendingTargetId}
+            trustedIds={trustedIds}
+            discoveryEnabled={discoveryEnabled}
+            onToggleDiscovery={handleToggleDiscovery}
+            onConnectDevice={handleConnectDevice}
+            onRenameSelf={handleRenameSelf}
+            onOpenPairModal={(tab = "show") => {
+              setPairModalTab(tab);
+              setPairModalOpen(true);
+            }}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onReconnect={() => wsRef.current?.reconnectNow()}
+          />
+        )}
+      </main>
 
-        <main id="main-content" className="min-w-0 flex-1 outline-none" tabIndex={-1}>
-          {activePeer && !showRadarWhilePaired ? (
-            <SharedWorkspace
-              peer={activePeer}
-              pairedPeers={pairedPeers}
-              broadcastAll={broadcastAll}
-              channelState={peerChannelState}
-              p2pRoute={p2pRoute}
-              e2eeFingerprint={e2eeFingerprints[activePeer.id] || null}
-              clips={activePeerClips}
-              transfer={transfer}
-              isTrusted={trustedIds.includes(activePeer.id)}
-              autoSyncEnabled={autoSyncEnabled}
-              onSelectPeer={(peer) => {
-                setBroadcastAll(false);
-                setActivePeer(peer);
-              }}
-              onToggleBroadcastAll={() => setBroadcastAll((prev) => !prev)}
-              onCancelTransfer={() => rtcRef.current?.cancelActiveSend()}
-              onToggleAutoSync={handleToggleAutoSync}
-              onToggleTrust={handleToggleTrust}
-              onSendText={sendTextClip}
-              onSendFile={sendFileClip}
-              onPasteFromClipboard={handlePasteFromClipboard}
-              onBackToRadar={() => setShowRadarWhilePaired(true)}
-              onDisconnect={handleDisconnect}
-            />
-          ) : (
-            <RadarDiscovery
-              me={profile}
-              devices={devices}
-              history={history}
-              serverState={serverState}
-              pairPin={pairPin}
-              pendingTargetId={pendingTargetId}
-              trustedIds={trustedIds}
-              discoveryEnabled={discoveryEnabled}
-              onToggleDiscovery={handleToggleDiscovery}
-              onConnectDevice={handleConnectDevice}
-              onRenameSelf={handleRenameSelf}
-              onOpenPairModal={(tab = "show") => {
-                setPairModalTab(tab);
-                setPairModalOpen(true);
-              }}
-              onOpenHistory={() => setHistoryOpen(true)}
-            />
-          )}
-        </main>
-      </div>
+      <footer className="border-t border-[var(--border)] bg-[var(--bg)]">
+        <div className="safe-area-x mx-auto flex h-12 max-w-[960px] flex-wrap items-center justify-between gap-2 sm:px-6">
+          <span className="tech-label text-[var(--fg-secondary)]">CLIPMESH / 01</span>
+          <span className="text-[13px] text-[var(--fg-secondary)]">
+            Encrypted WebRTC · Local history only
+          </span>
+        </div>
+      </footer>
 
       {pairingRequest && (
         <PairingApprovalModal
@@ -946,9 +936,11 @@ export function ClipMeshApp() {
         open={pairModalOpen}
         initialTab={pairModalTab}
         pairPin={pairPin}
+        serverState={serverState}
         onClose={() => setPairModalOpen(false)}
         onRegeneratePin={() => wsRef.current?.send("regenerate_pin")}
         onSubmitPin={handleSubmitPin}
+        onReconnect={() => wsRef.current?.reconnectNow()}
       />
 
       <HistoryPanel
