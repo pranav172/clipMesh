@@ -81,7 +81,7 @@ export function HistoryPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end overscroll-contain bg-slate-950/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end overscroll-contain bg-[#252621]/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="history-drawer-title"
@@ -89,32 +89,34 @@ export function HistoryPanel({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="animate-drawer-in flex h-full w-full max-w-md flex-col overscroll-contain border-l border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)]">
+      <aside className="animate-drawer-in flex h-full w-full max-w-md flex-col overscroll-contain border-l border-[var(--border-strong)] bg-[var(--surface)]">
         <div
-          className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"
-          style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+          className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5"
+          style={{ paddingTop: "max(0.875rem, env(safe-area-inset-top))" }}
         >
           <div>
-            <h2 id="history-drawer-title" className="text-base font-semibold text-[var(--fg)]">
-              Clipboard History
+            <h2 id="history-drawer-title" className="text-[14px] font-semibold text-[var(--fg)]">
+              Clipboard history
             </h2>
-            <p className="text-xs text-[var(--fg-muted)]">Stored locally on this device only</p>
+            <p className="tech-label mt-0.5 text-[var(--fg-muted)]">
+              Local Only / {String(items.length).padStart(2, "0")} Items
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] sm:h-9 sm:w-9"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border)] text-[var(--fg-muted)] transition-colors hover:border-[var(--fg)] hover:text-[var(--fg)]"
             aria-label="Close History Drawer"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Search & Filter Chips */}
-        <div className="space-y-3 border-b border-[var(--border)] px-5 py-3.5">
+        <div className="space-y-2.5 border-b border-[var(--border)] bg-[var(--bg)] px-4 py-3">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-muted)]"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
             <label htmlFor="history-search" className="sr-only">
@@ -129,21 +131,21 @@ export function HistoryPanel({
               spellCheck={false}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search text, links, or filenames…"
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] pl-9 pr-3 text-base text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] focus:outline-none sm:text-sm"
+              placeholder="Search text, links, filenames…"
+              className="h-9 w-full rounded-[4px] border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-base text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none sm:text-[13px]"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by Clip Type">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by Clip Type">
             {FILTERS.map((chip) => (
               <button
                 key={chip.value}
                 type="button"
                 aria-pressed={filter === chip.value}
                 onClick={() => setFilter(chip.value)}
-                className={`min-h-[32px] rounded-full px-3 text-xs font-semibold transition-colors ${
+                className={`min-h-[28px] rounded-[3px] border px-2.5 font-mono text-[11px] uppercase tracking-[0.05em] transition-colors ${
                   filter === chip.value
-                    ? "bg-[var(--accent)] text-white"
-                    : "bg-[var(--surface-muted)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
+                    ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--fg)]"
                 }`}
               >
                 {chip.label}
@@ -152,10 +154,12 @@ export function HistoryPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
           {filtered.length === 0 ? (
-            <div className="flex h-48 flex-col items-center justify-center gap-2 text-center text-sm text-[var(--fg-muted)]">
-              <p>{items.length === 0 ? "No clips saved yet." : "No matching clips found."}</p>
+            <div className="flex h-48 flex-col items-center justify-center gap-2 px-4 text-center">
+              <p className="text-[13px] text-[var(--fg-muted)]">
+                {items.length === 0 ? "No clips saved locally." : "No matching clips."}
+              </p>
               {(query || filter !== "all") && (
                 <button
                   type="button"
@@ -163,22 +167,19 @@ export function HistoryPanel({
                     setQuery("");
                     setFilter("all");
                   }}
-                  className="inline-flex min-h-[36px] items-center rounded-xl bg-[var(--surface-muted)] px-3 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-hover)]"
+                  className="inline-flex min-h-[30px] items-center rounded-[4px] border border-[var(--border)] px-3 font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--fg)] hover:border-[var(--fg)]"
                 >
-                  Reset Filters
+                  Reset
                 </button>
               )}
             </div>
           ) : (
-            <div className="space-y-2">
+            <ul className="divide-y divide-[var(--border)]">
               {filtered.map((item) => (
-                <div
-                  key={item.id}
-                  className="clip-list-item rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3 transition-colors hover:border-[var(--border-strong)]"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--fg-muted)]">
-                    <span className="tabular-nums truncate font-medium text-[var(--fg-secondary)]">
-                      {item.direction === "sent" ? "Sent" : item.fromDeviceName} ·{" "}
+                <li key={item.id} className="clip-list-item px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tech-label truncate text-[var(--fg-muted)]">
+                      {item.direction === "sent" ? "SENT" : item.fromDeviceName} /{" "}
                       {formatRelativeTime(item.createdAt)}
                     </span>
                     <div className="flex items-center gap-1">
@@ -186,45 +187,44 @@ export function HistoryPanel({
                         <button
                           type="button"
                           onClick={() => copyItem(item)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-secondary)] transition-colors hover:bg-[var(--surface)]"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[var(--fg-secondary)] hover:bg-[var(--surface-muted)]"
                           aria-label={copiedId === item.id ? "Copied" : "Copy Clip"}
                         >
                           {copiedId === item.id ? (
-                            <Check className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+                            <Check className="h-3.5 w-3.5 text-[var(--online)]" strokeWidth={1.5} aria-hidden="true" />
                           ) : (
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                           )}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => onDelete(item.id)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fg-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[var(--fg-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
                         aria-label="Delete History Item"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
                   {item.text ? (
-                    <p className="mt-1.5 line-clamp-3 break-words text-xs leading-relaxed text-[var(--fg)]">
+                    <p className="mt-1.5 line-clamp-3 break-words text-[13px] leading-relaxed text-[var(--fg)]">
                       {item.text}
                     </p>
                   ) : (
-                    <p className="tabular-nums mt-1.5 truncate text-xs font-medium text-[var(--fg)]">
+                    <p className="tabular-nums mt-1.5 truncate text-[13px] font-medium text-[var(--fg)]">
                       {item.fileName} ({formatBytes(item.fileSize)})
                     </p>
                   )}
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
 
-        {/* Destructive action requires explicit confirmation */}
         {items.length > 0 && (
           <div
-            className="border-t border-[var(--border)] px-5 py-3"
+            className="border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3"
             style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
           >
             {confirmClear ? (
@@ -232,7 +232,7 @@ export function HistoryPanel({
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-[var(--border-strong)] text-xs font-semibold text-[var(--fg-secondary)] hover:bg-[var(--surface-muted)]"
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-secondary)] hover:border-[var(--fg)]"
                 >
                   Cancel
                 </button>
@@ -242,20 +242,19 @@ export function HistoryPanel({
                     onClearAll();
                     setConfirmClear(false);
                   }}
-                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--danger)] text-xs font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-[var(--danger)] font-mono text-[11px] uppercase tracking-[0.06em] text-[#FAF9F5]"
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Confirm Clear ({items.length})
+                  Clear ({items.length})
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] text-xs font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)]"
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--danger)] transition-colors hover:border-[var(--danger)]"
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear All History
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                Clear History
               </button>
             )}
           </div>

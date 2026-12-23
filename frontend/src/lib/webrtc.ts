@@ -41,14 +41,27 @@ function defaultIceServers(): RTCIceServer[] {
   return servers;
 }
 
+const DEFAULT_PROD_API_BASE = "https://clipmesh-signaling.onrender.com";
+
 function resolveApiBase(): string {
-  const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
+  const wsUrl = process.env.NEXT_PUBLIC_WS_URL?.trim();
   if (wsUrl) {
     return wsUrl.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/ws\/?$/, "");
   }
   if (typeof window === "undefined") return "http://localhost:8000";
-  const protocol = window.location.protocol === "https:" ? "https:" : "http:";
-  return `${protocol}//${window.location.hostname}:8000`;
+  const host = window.location.hostname;
+  const isLocal =
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".local") ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) ||
+    /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host);
+  if (isLocal) {
+    const protocol = window.location.protocol === "https:" ? "https:" : "http:";
+    return `${protocol}//${host}:8000`;
+  }
+  return DEFAULT_PROD_API_BASE;
 }
 
 async function fetchIceServers(): Promise<RTCIceServer[]> {

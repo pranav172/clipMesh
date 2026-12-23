@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ClipMesh — Instant Cross-Device Clipboard",
+  title: "ClipMesh — Cross-Device Clipboard",
   description:
-    "Discover nearby devices, pair with one tap or QR code, and sync text, links, images, & files in real time over WebRTC.",
+    "Discover nearby devices, pair with a verification code, and sync text, links, images, & files over WebRTC.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/clipmesh.svg",
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F7FB" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0E14" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F3ED" },
+    { media: "(prefers-color-scheme: dark)", color: "#171714" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -30,14 +30,19 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
                   var stored = localStorage.getItem('clipmesh_theme');
-                  var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  if (stored === 'dark' || (!stored && prefersDark)) {
+                  if (stored === 'dark') {
                     document.documentElement.classList.add('dark');
                   }
                 } catch (e) {}
@@ -46,7 +51,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="font-sans antialiased selection:bg-blue-500/20">
+      <body className="antialiased selection:bg-[#DF5025]/20 selection:text-[#252621] dark:selection:text-[#F0EFE8]">
         <a href="#main-content" className="skip-link">
           Skip to Main Content
         </a>

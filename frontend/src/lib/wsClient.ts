@@ -4,17 +4,35 @@ type MessageHandler = (msg: WSMessage) => void;
 type StatusHandler = (state: ServerConnectionState) => void;
 type LatencyHandler = (latencyMs: number) => void;
 
+const DEFAULT_PROD_WS_URL = "wss://clipmesh-signaling.onrender.com/ws";
+
+function isLocalHostname(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname.endsWith(".local") ||
+    /^10\.\d+\.\d+\.\d+$/.test(hostname) ||
+    /^192\.168\.\d+\.\d+$/.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(hostname)
+  );
+}
+
 export function resolveWebSocketUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_WS_URL;
+  const configured = process.env.NEXT_PUBLIC_WS_URL?.trim();
   if (configured) return configured;
 
   if (typeof window === "undefined") {
     return "ws://localhost:8000/ws";
   }
 
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const host = window.location.hostname;
-  return `${protocol}//${host}:8000/ws`;
+  if (isLocalHostname(host)) {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${host}:8000/ws`;
+  }
+
+  return DEFAULT_PROD_WS_URL;
 }
 
 export class SignalingClient {

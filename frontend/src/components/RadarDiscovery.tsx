@@ -1,50 +1,51 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  Pause,
-  Pencil,
-  Play,
-  QrCode,
-  ShieldCheck,
-  Sparkles,
-  Wifi,
-} from "lucide-react";
+import { Check, Copy, Pencil, QrCode, ShieldCheck } from "lucide-react";
 import type {
+  ClipItem,
   DiscoveredDevice,
   LocalDeviceProfile,
   ServerConnectionState,
 } from "@/types/clipmesh";
 import { DeviceAvatar } from "./DeviceBadge";
+import { formatRelativeTime } from "@/lib/protocol";
+import { writeClipboardTextSafely } from "@/lib/clipboard";
 
 interface RadarDiscoveryProps {
   me: LocalDeviceProfile;
   devices: DiscoveredDevice[];
+  history: ClipItem[];
   serverState: ServerConnectionState;
   pairPin: string | null;
   pendingTargetId: string | null;
   trustedIds: string[];
+  discoveryEnabled: boolean;
+  onToggleDiscovery: () => void;
   onConnectDevice: (device: DiscoveredDevice) => void;
   onRenameSelf: (name: string) => void;
   onOpenPairModal: (initialTab?: "show" | "enter") => void;
+  onOpenHistory: () => void;
 }
 
 export function RadarDiscovery({
   me,
   devices,
+  history,
   serverState,
   pairPin,
   pendingTargetId,
   trustedIds,
+  discoveryEnabled,
+  onToggleDiscovery,
   onConnectDevice,
   onRenameSelf,
   onOpenPairModal,
+  onOpenHistory,
 }: RadarDiscoveryProps) {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(me.name);
-  const [radarPaused, setRadarPaused] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const commitName = () => {
     const cleaned = draftName.trim();
@@ -56,262 +57,293 @@ export function RadarDiscovery({
     setEditing(false);
   };
 
-  const formattedPin = pairPin ? `${pairPin.slice(0, 3)} ${pairPin.slice(3)}` : "••• •••";
+  const formattedPin = pairPin ? `${pairPin.slice(0, 3)} ${pairPin.slice(3)}` : "--- ---";
+  const isActivelyScanning = discoveryEnabled && serverState === "online";
+
+  const copyRecent = async (item: ClipItem) => {
+    if (!item.text) return;
+    const ok = await writeClipboardTextSafely(item.text);
+    if (ok) {
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 1600);
+    }
+  };
 
   return (
-    <section className="safe-area-x mx-auto flex w-full max-w-4xl flex-col items-center pb-14 pt-6 sm:px-6 sm:pt-10">
-      {/* Self Identity & Radar focal point */}
-      <div className="relative flex flex-col items-center text-center">
-        <div className="relative mb-5 flex h-28 w-28 items-center justify-center">
-          <div
-            className={`radar-ring pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 rounded-full border border-[var(--accent)]/35 bg-[var(--accent)]/5 ${
-              radarPaused ? "radar-paused" : ""
-            }`}
-            aria-hidden="true"
-          />
-          <div
-            className={`radar-ring-delay pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 rounded-full border border-[var(--accent)]/25 bg-[var(--accent)]/5 ${
-              radarPaused ? "radar-paused" : ""
-            }`}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 rounded-[22px] bg-[var(--surface)] p-2 shadow-[var(--shadow-md)] ring-1 ring-[var(--border)]">
-            <DeviceAvatar type={me.device_type} color={me.avatar_color} size="lg" />
+    <section className="safe-area-x mx-auto flex w-full max-w-3xl flex-col gap-6 pb-14 pt-6 sm:px-8 sm:pt-8">
+      {/* Top heading + subtle Swiss radar */}
+      <div className="flex flex-col justify-between gap-5 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <p className="tech-label text-[var(--fg-muted)]">
+            {serverState === "offline"
+              ? "SIGNAL SERVER UNREACHABLE"
+              : serverState !== "online"
+              ? "CONNECTING TO SIGNAL SERVER…"
+              : !discoveryEnabled
+              ? "DISCOVERY PAUSED"
+              : devices.length > 0
+              ? `${String(devices.length).padStart(2, "0")} ${devices.length === 1 ? "DEVICE" : "DEVICES"} AVAILABLE`
+              : "LISTENING ON NETWORK"}
+          </p>
+          <h1 className="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] text-[var(--fg)]">
+            Nearby devices
+          </h1>
+          <p className="mt-1.5 text-[14px] text-[var(--fg-muted)]">
+            {discoveryEnabled
+              ? "Open ClipMesh on your phone or another computer to connect & sync."
+              : "Resume discovery to scan for devices on your network."}
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenPairModal("show")}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[4px] bg-[var(--accent)] px-3.5 text-[12px] font-mono font-medium uppercase tracking-[0.05em] text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] sm:min-h-[34px]"
+            >
+              <QrCode className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Show QR Code
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPairModal("enter")}
+              className="inline-flex min-h-[40px] items-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-[12px] font-mono font-medium uppercase tracking-[0.05em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[34px]"
+            >
+              Enter Code
+            </button>
+            <button
+              type="button"
+              onClick={onToggleDiscovery}
+              aria-pressed={discoveryEnabled}
+              className="inline-flex min-h-[40px] items-center rounded-[4px] border border-[var(--border)] bg-transparent px-3 text-[11px] font-mono uppercase tracking-[0.06em] text-[var(--fg-secondary)] transition-colors hover:border-[var(--fg)] sm:min-h-[34px] lg:hidden"
+            >
+              {discoveryEnabled ? "Pause Scan" : "Resume Scan"}
+            </button>
           </div>
-          {/* Pause/Resume control for continuous >5s ambient animation */}
-          <button
-            type="button"
-            onClick={() => setRadarPaused((prev) => !prev)}
-            className="absolute -bottom-1 -right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg-muted)] shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            aria-label={radarPaused ? "Resume Discovery Pulse" : "Pause Discovery Pulse"}
-            title={radarPaused ? "Resume Pulse" : "Pause Pulse"}
-          >
-            {radarPaused ? (
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
         </div>
 
-        {/* Inline rename for self device */}
-        {editing ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              commitName();
-            }}
-            className="flex items-center gap-2"
-          >
-            <label htmlFor="self-device-name" className="sr-only">
-              Device Name
-            </label>
-            <input
-              id="self-device-name"
-              name="deviceName"
-              type="text"
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              onBlur={commitName}
-              maxLength={48}
-              spellCheck={false}
-              autoFocus
-              className="h-10 rounded-xl border border-[var(--accent)] bg-[var(--surface)] px-3 text-center text-base font-semibold text-[var(--fg)] shadow-[var(--shadow-sm)] focus:outline-none sm:h-9 sm:text-sm"
-            />
-            <button
-              type="submit"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)] text-white transition-colors hover:bg-[var(--accent-hover)] sm:h-9 sm:w-9"
-              aria-label="Save Device Name"
-            >
-              <Check className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setDraftName(me.name);
-              setEditing(true);
-            }}
-            className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 py-1 text-lg font-semibold tracking-tight text-[var(--fg)] transition-colors hover:bg-[var(--surface-muted)]"
-            aria-label={`Rename ${me.name}`}
-          >
-            <span>{me.name}</span>
-            <Pencil
-              className="h-3.5 w-3.5 text-[var(--fg-muted)] opacity-60 transition-opacity group-hover:opacity-100"
-              aria-hidden="true"
-            />
-          </button>
-        )}
-
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">
-          <span translate="no">
-            {me.os} · {me.browser}
-          </span>
-          <span className="mx-2 text-[var(--border-strong)]" aria-hidden="true">
-            •
-          </span>
-          <span className="inline-flex items-center gap-1.5" aria-live="polite">
-            {serverState === "online" ? (
-              <>
-                <Wifi className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                Discovering nearby devices…
-              </>
-            ) : serverState === "offline" ? (
-              "Offline — tap Retry Connection to scan again."
-            ) : (
-              "Connecting to discovery server…"
-            )}
-          </span>
-        </p>
-
-        {/* Quick PIN pill & Enter Code trigger */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenPairModal("show")}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-medium text-[var(--fg-secondary)] shadow-[var(--shadow-sm)] transition-[border-color,color,background-color] hover:border-[var(--accent)]/40 hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] sm:min-h-[40px]"
-          >
-            <QrCode className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-            <span>Your Code:</span>
-            <span
-              translate="no"
-              className="tabular-nums font-mono text-sm font-semibold tracking-wider text-[var(--fg)]"
-            >
-              {formattedPin}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenPairModal("enter")}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-4 text-xs font-semibold text-[var(--fg)] transition-colors hover:bg-[var(--surface-hover)] sm:min-h-[40px]"
-          >
-            Enter Code
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+        {/* Restrained geometric 1px radar indicator */}
+        <div
+          className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)]"
+          aria-hidden="true"
+        >
+          <span className="absolute h-20 w-20 rounded-full border border-[var(--border)]" />
+          <span className="absolute h-12 w-12 rounded-full border border-[var(--border)]" />
+          <span className="absolute h-px w-full bg-[var(--border)]" />
+          <span className="absolute h-full w-px bg-[var(--border)]" />
+          <span
+            className={`radar-pulse absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-[var(--accent)] ${
+              isActivelyScanning ? "" : "radar-paused"
+            }`}
+          />
+          <span
+            className={`radar-pulse-delay absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-[var(--accent)] ${
+              isActivelyScanning ? "" : "radar-paused"
+            }`}
+          />
+          <span
+            className={`relative z-10 h-2 w-2 rounded-[1px] ${
+              serverState === "offline"
+                ? "bg-[var(--danger)]"
+                : devices.length > 0
+                ? "bg-[var(--online)]"
+                : isActivelyScanning
+                ? "bg-[var(--accent)]"
+                : "bg-[var(--fg-muted)]"
+            }`}
+          />
         </div>
       </div>
 
-      {/* Nearby Devices Grid */}
-      <div className="mt-10 w-full">
-        <div className="mb-3 flex items-center justify-between gap-2 px-1">
-          <h2 className="tabular-nums text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-            Available Devices ({devices.length})
-          </h2>
-          {devices.length > 0 && (
-            <span className="text-xs text-[var(--fg-muted)]">Select a device to connect</span>
-          )}
+      {/* Mobile-only compact identity row (desktop shows this in left sidebar) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <DeviceAvatar type={me.device_type} status="self" />
+          <div className="min-w-0">
+            {editing ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  commitName();
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <label htmlFor="mobile-device-name" className="sr-only">
+                  Device Name
+                </label>
+                <input
+                  id="mobile-device-name"
+                  type="text"
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onBlur={commitName}
+                  maxLength={48}
+                  spellCheck={false}
+                  autoFocus
+                  className="h-8 w-40 rounded-[4px] border border-[var(--accent)] bg-[var(--bg)] px-2 text-base font-medium text-[var(--fg)] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--accent)] text-[var(--accent-fg)]"
+                  aria-label="Save Device Name"
+                >
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftName(me.name);
+                  setEditing(true);
+                }}
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--fg)]"
+              >
+                <span className="truncate">{me.name}</span>
+                <Pencil className="h-3 w-3 text-[var(--fg-muted)]" strokeWidth={1.5} aria-hidden="true" />
+              </button>
+            )}
+            <p translate="no" className="tech-label text-[var(--fg-muted)]">
+              {me.os} / {me.browser}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenPairModal("show")}
+          className="rounded-[4px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[12px] font-medium tabular-nums tracking-[0.1em] text-[var(--fg)]"
+        >
+          {formattedPin}
+        </button>
+      </div>
+
+      {/* Device table/rows */}
+      <div className="overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2">
+          <span className="tech-label text-[var(--fg-muted)]">
+            Detected Devices — {String(devices.length).padStart(2, "0")}
+          </span>
+          <span className="tech-label text-[var(--fg-muted)]">Action</span>
         </div>
 
         {devices.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)]/80 p-8 text-center shadow-[var(--shadow-sm)] sm:p-10">
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="text-base font-semibold text-[var(--fg)]">
-              Ready to Pair — No App Required
-            </h3>
-            <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--fg-muted)]">
-              Open <span translate="no">ClipMesh</span> on your phone, tablet, or laptop. Devices on
-              the same network appear here automatically, or scan your QR code from anywhere.
+          <div className="px-4 py-8 text-center">
+            <p className="text-[14px] font-medium text-[var(--fg)]">
+              {discoveryEnabled
+                ? "Looking for devices on your network…"
+                : "Discovery is turned off."}
             </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onOpenPairModal("show")}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--accent-hover)]"
-              >
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-                Show QR Code
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenPairModal("enter")}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface-muted)]"
-              >
-                Enter 6-Digit Code
-              </button>
-            </div>
+            <p className="mx-auto mt-1 max-w-md text-[13px] text-[var(--fg-muted)]">
+              Same-network devices appear here automatically. Across different networks, use your
+              6-digit pairing code or QR link.
+            </p>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <ul className="divide-y divide-[var(--border)]">
             {devices.map((device) => {
               const isRequesting = pendingTargetId === device.id;
               const isTrusted = trustedIds.includes(device.id) || device.network_hint === "trusted";
               return (
-                <button
-                  key={device.id}
-                  type="button"
-                  onClick={() => onConnectDevice(device)}
-                  disabled={isRequesting}
-                  className="group flex min-h-[84px] w-full items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-[var(--shadow-sm)] transition-[transform,box-shadow,border-color,opacity] duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]/50 hover:shadow-[var(--shadow-md)] active:translate-y-0 disabled:opacity-75"
-                >
-                  <DeviceAvatar
-                    type={device.device_type}
-                    color={device.avatar_color}
-                    size="md"
-                    onlineDot={device.paired ? "paired" : "online"}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-[var(--fg)]">
-                        {device.name}
-                      </span>
-                      {isTrusted && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
-                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                          Trusted
+                <li key={device.id} className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <DeviceAvatar
+                      type={device.device_type}
+                      size="md"
+                      status={device.paired ? "paired" : "online"}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[14px] font-medium text-[var(--fg)]">
+                          {device.name}
                         </span>
-                      )}
+                        {isTrusted && (
+                          <span className="tech-label inline-flex items-center gap-1 rounded-[3px] border border-[var(--online)]/40 bg-[var(--online-soft)] px-1.5 py-0.5 text-[var(--online)]">
+                            <ShieldCheck className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                            Trusted
+                          </span>
+                        )}
+                      </div>
+                      <p translate="no" className="tech-label mt-0.5 truncate text-[var(--fg-muted)]">
+                        {device.os} / {device.browser}
+                        {device.network_hint === "nearby" ? " / Same Network" : ""}
+                      </p>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--fg-muted)]">
-                      <span translate="no">
-                        {device.os} · {device.browser}
-                      </span>
-                      {device.network_hint === "nearby" && " · Same Network"}
-                    </p>
                   </div>
-                  <span
-                    className={`inline-flex min-h-[36px] shrink-0 items-center rounded-xl px-3.5 text-xs font-semibold transition-colors ${
+                  <button
+                    type="button"
+                    onClick={() => onConnectDevice(device)}
+                    disabled={isRequesting}
+                    className={`inline-flex min-h-[38px] shrink-0 items-center rounded-[4px] border px-3.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] transition-colors sm:min-h-[32px] ${
                       device.paired
-                        ? "bg-[var(--success-soft)] text-[var(--success)]"
+                        ? "border-[var(--online)] bg-[var(--online-soft)] text-[var(--online)] hover:bg-[var(--online)] hover:text-[var(--surface)]"
                         : isRequesting
-                        ? "bg-[var(--warning-soft)] text-[var(--warning)]"
-                        : "bg-[var(--accent-soft)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white"
+                        ? "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                        : "border-[var(--fg)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)]"
                     }`}
                   >
                     {device.paired ? "Open" : isRequesting ? "Waiting…" : "Connect"}
-                  </span>
-                </button>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
 
-      {/* Clear, scannable capability summary */}
-      <div className="mt-8 grid w-full gap-3 text-xs text-[var(--fg-muted)] sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75 p-4 shadow-[var(--shadow-sm)]">
-          <p className="font-semibold text-[var(--fg-secondary)]">Direct Peer-to-Peer</p>
-          <p className="mt-1 leading-relaxed">
-            Content moves over encrypted <span translate="no">WebRTC</span> data channels with
-            automatic relay fallback.
-          </p>
+      {/* Recent Local Clipboard History (so the screen is immediately useful even unpaired) */}
+      {history.length > 0 && (
+        <div className="overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2">
+            <span className="tech-label text-[var(--fg-muted)]">
+              Recent Local Clips — {String(Math.min(history.length, 5)).padStart(2, "0")}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="tech-label text-[var(--fg-secondary)] hover:text-[var(--accent)] hover:underline"
+            >
+              View All ({history.length})
+            </button>
+          </div>
+          <ul className="divide-y divide-[var(--border)]">
+            {history.slice(0, 5).map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] text-[var(--fg)]">
+                    {item.text || item.fileName}
+                  </p>
+                  <p className="tech-label mt-0.5 text-[var(--fg-muted)]">
+                    {item.kind} / {formatRelativeTime(item.createdAt)}
+                  </p>
+                </div>
+                {item.text && (
+                  <button
+                    type="button"
+                    onClick={() => copyRecent(item)}
+                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border)] px-2 text-[11px] font-mono uppercase tracking-[0.05em] text-[var(--fg-secondary)] hover:border-[var(--fg)] hover:text-[var(--fg)]"
+                  >
+                    {copiedId === item.id ? (
+                      <>
+                        <Check className="h-3 w-3 text-[var(--online)]" strokeWidth={1.5} aria-hidden="true" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75 p-4 shadow-[var(--shadow-sm)]">
-          <p className="font-semibold text-[var(--fg-secondary)]">Zero Accounts & Storage</p>
-          <p className="mt-1 leading-relaxed">
-            History stays in your browser&apos;s local storage. The signaling server retains no
-            clips.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75 p-4 shadow-[var(--shadow-sm)]">
-          <p className="font-semibold text-[var(--fg-secondary)]">Browser Clipboard Limits</p>
-          <p className="mt-1 leading-relaxed">
-            Auto-sync runs while this tab is focused. Paste anytime with Ctrl&nbsp;+&nbsp;V or
-            ⌘&nbsp;+&nbsp;V.
-          </p>
-        </div>
+      )}
+
+      {/* Honest spec footer line */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-4 text-[12px] text-[var(--fg-muted)]">
+        <span>Auto-sync works while this tab is focused. Paste anytime with Ctrl&nbsp;+&nbsp;V / ⌘&nbsp;+&nbsp;V.</span>
+        <span className="tech-label">WebRTC / ECDH P-256</span>
       </div>
     </section>
   );

@@ -9,12 +9,12 @@ const STORAGE_KEYS = {
 } as const;
 
 const AVATAR_PALETTE = [
-  "#2563EB",
-  "#0891B2",
-  "#059669",
-  "#7C3AED",
-  "#DB2777",
-  "#D97706",
+  "#DF5025",
+  "#252621",
+  "#518557",
+  "#8A6D3B",
+  "#4E5D6C",
+  "#7C4D3A",
 ];
 
 function createUuid(): string {

@@ -1,11 +1,14 @@
 "use client";
 
-import { History, Moon, QrCode, Sun, WifiOff } from "lucide-react";
+import { History, Moon, QrCode, RefreshCw, Sun } from "lucide-react";
 import type { ServerConnectionState } from "@/types/clipmesh";
 
 interface AppHeaderProps {
   serverState: ServerConnectionState;
   latencyMs: number | null;
+  pairedCount: number;
+  deviceCount: number;
+  discoveryEnabled: boolean;
   historyCount: number;
   theme: "light" | "dark";
   onToggleTheme: () => void;
@@ -17,6 +20,9 @@ interface AppHeaderProps {
 export function AppHeader({
   serverState,
   latencyMs,
+  pairedCount,
+  deviceCount,
+  discoveryEnabled,
   historyCount,
   theme,
   onToggleTheme,
@@ -24,119 +30,118 @@ export function AppHeader({
   onOpenHistory,
   onReconnect,
 }: AppHeaderProps) {
-  const statusMeta =
-    serverState === "online"
-      ? {
-          dot: "bg-[var(--success)]",
-          label: latencyMs ? `Live · ${latencyMs}\u00A0ms` : "Live",
-          clickable: false,
-        }
-      : serverState === "connecting" || serverState === "reconnecting"
-      ? {
-          dot: "bg-[var(--warning)] animate-pulse",
-          label: serverState === "reconnecting" ? "Reconnecting…" : "Connecting…",
-          clickable: false,
-        }
-      : {
-          dot: "bg-[var(--danger)]",
-          label: "Offline",
-          clickable: true,
-        };
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+
+  let statusDot = "bg-[var(--fg-muted)]";
+  let statusText = "STANDBY";
+
+  if (serverState === "offline") {
+    statusDot = "bg-[var(--danger)]";
+    statusText = "OFFLINE";
+  } else if (serverState === "connecting" || serverState === "reconnecting") {
+    statusDot = "bg-[var(--accent)]";
+    statusText = serverState === "reconnecting" ? "RECONNECTING…" : "CONNECTING…";
+  } else if (pairedCount > 0) {
+    statusDot = "bg-[var(--online)]";
+    statusText = `CONNECTED / ${pad2(pairedCount)} ${pairedCount === 1 ? "PEER" : "PEERS"} / ONLINE`;
+  } else if (!discoveryEnabled) {
+    statusDot = "bg-[var(--fg-muted)]";
+    statusText = "DISCOVERY PAUSED";
+  } else if (deviceCount > 0) {
+    statusDot = "bg-[var(--online)]";
+    statusText = `FOUND / ${pad2(deviceCount)} ${deviceCount === 1 ? "DEVICE" : "DEVICES"}`;
+  } else {
+    statusDot = "bg-[var(--accent)]";
+    statusText = latencyMs ? `SEARCHING / ${latencyMs}MS` : "SEARCHING";
+  }
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md"
+      className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="safe-area-x mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 sm:px-6">
-        {/* Brand & live status */}
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow-[var(--shadow-sm)]">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-              <g>
-                <rect x="3" y="4" width="10" height="12" rx="2.5" stroke="currentColor" strokeWidth="2.1" />
-                <rect
-                  x="11"
-                  y="8"
-                  width="10"
-                  height="12"
-                  rx="2.5"
-                  fill="var(--accent)"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                />
-                <circle cx="8" cy="10" r="1.25" fill="currentColor" />
-                <circle cx="16" cy="14" r="1.25" fill="currentColor" />
-              </g>
-            </svg>
-          </div>
-          <div className="min-w-0">
-            <h1
+      <div className="safe-area-x flex h-13 items-center justify-between gap-3 sm:px-5">
+        {/* Wordmark + mono status readout */}
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]"
+              aria-hidden="true"
+            />
+            <span
               translate="no"
-              className="truncate text-base font-semibold leading-tight tracking-tight text-[var(--fg)]"
+              className="text-[14px] font-semibold tracking-[-0.02em] text-[var(--fg)]"
             >
               ClipMesh
-            </h1>
-            <div className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+            </span>
+          </div>
+
+          <span
+            className="hidden h-4 w-px bg-[var(--border)] sm:inline-block"
+            aria-hidden="true"
+          />
+
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-[1px] ${statusDot}`}
+              aria-hidden="true"
+            />
+            {serverState === "offline" ? (
+              <button
+                type="button"
+                onClick={onReconnect}
+                className="tech-label inline-flex items-center gap-1.5 text-[var(--danger)] hover:underline"
+              >
+                <RefreshCw className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
+                OFFLINE — RETRY
+              </button>
+            ) : (
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dot}`}
-                aria-hidden="true"
-              />
-              {statusMeta.clickable ? (
-                <button
-                  type="button"
-                  onClick={onReconnect}
-                  className="inline-flex items-center gap-1 font-medium text-[var(--danger)] transition-colors hover:underline"
-                >
-                  <WifiOff className="h-3 w-3" aria-hidden="true" />
-                  Retry Connection
-                </button>
-              ) : (
-                <span aria-live="polite" className="tabular-nums">
-                  {statusMeta.label}
-                </span>
-              )}
-            </div>
+                aria-live="polite"
+                translate="no"
+                className="tech-label truncate text-[var(--fg-secondary)]"
+              >
+                {statusText}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Primary header actions — ≥44px tap targets on mobile */}
-        <nav aria-label="Workspace Controls" className="flex items-center gap-1.5 sm:gap-2">
+        {/* Minimal utility actions */}
+        <nav aria-label="Workspace Controls" className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenPairModal}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--fg)] shadow-[var(--shadow-sm)] transition-[background-color,border-color] hover:border-[var(--border-strong)] hover:bg-[var(--surface-muted)] sm:min-h-[40px]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[32px]"
             aria-label="Pair Using QR Code or PIN"
           >
-            <QrCode className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-            <span className="hidden sm:inline">Pair Code</span>
+            <QrCode className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.5} aria-hidden="true" />
+            <span className="hidden sm:inline">Pair</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenHistory}
-            className="relative inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--fg)] shadow-[var(--shadow-sm)] transition-[background-color,border-color] hover:border-[var(--border-strong)] hover:bg-[var(--surface-muted)] sm:min-h-[40px]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[4px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-mono font-medium uppercase tracking-[0.06em] text-[var(--fg)] transition-colors hover:border-[var(--fg)] sm:min-h-[32px]"
             aria-label={`Open Clipboard History (${historyCount} items)`}
           >
-            <History className="h-4 w-4 text-[var(--fg-secondary)]" aria-hidden="true" />
-            <span className="hidden sm:inline">History</span>
-            {historyCount > 0 && (
-              <span className="tabular-nums inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--surface-muted)] px-1.5 text-[11px] font-semibold text-[var(--fg-secondary)]">
-                {historyCount > 99 ? "99+" : historyCount}
-              </span>
-            )}
+            <History className="h-3.5 w-3.5 text-[var(--fg-secondary)]" strokeWidth={1.5} aria-hidden="true" />
+            <span className="hidden sm:inline">Log</span>
+            <span className="tabular-nums text-[var(--fg-muted)]">
+              {String(historyCount).padStart(2, "0")}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={onToggleTheme}
-            className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] shadow-[var(--shadow-sm)] transition-[background-color,border-color,color] hover:border-[var(--border-strong)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] sm:h-10 sm:w-10"
+            className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] transition-colors hover:border-[var(--fg)] hover:text-[var(--fg)] sm:h-[32px] sm:w-[32px]"
             aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
             {theme === "dark" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
+              <Sun className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
+              <Moon className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             )}
           </button>
         </nav>

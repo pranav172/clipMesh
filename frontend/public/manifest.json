@@ -1,11 +1,11 @@
 {
   "name": "ClipMesh",
   "short_name": "ClipMesh",
-  "description": "Zero-install cross-platform shared clipboard and peer-to-peer file sync.",
+  "description": "Cross-device shared clipboard and peer-to-peer file sync.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F8FA",
-  "theme_color": "#2563EB",
+  "background_color": "#F4F3ED",
+  "theme_color": "#DF5025",
   "orientation": "portrait-primary",
   "icons": [
     {

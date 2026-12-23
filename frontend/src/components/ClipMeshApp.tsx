@@ -37,6 +37,7 @@ import { SignalingClient } from "@/lib/wsClient";
 import { PeerConnectionManager } from "@/lib/webrtc";
 import { SessionE2EE, type EncryptedEnvelope } from "@/lib/e2ee";
 import { AppHeader } from "./AppHeader";
+import { DeviceSidebar } from "./DeviceSidebar";
 import { RadarDiscovery } from "./RadarDiscovery";
 import { PairCodeModal, PairingApprovalModal } from "./PairingModal";
 import { SharedWorkspace } from "./SharedWorkspace";
@@ -77,6 +78,7 @@ export function ClipMeshApp() {
   const [transfer, setTransfer] = useState<TransferProgress | null>(null);
   const [trustedIds, setTrustedIds] = useState<string[]>([]);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
+  const [discoveryEnabled, setDiscoveryEnabled] = useState(true);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const wsRef = useRef<SignalingClient | null>(null);
@@ -756,6 +758,19 @@ export function ClipMeshApp() {
     saveAutoSyncPreference(next);
   };
 
+  const handleToggleDiscovery = () => {
+    setDiscoveryEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        wsRef.current?.reconnectNow();
+        pushToast("Discovery resumed", "info");
+      } else {
+        pushToast("Discovery paused", "info", "Existing paired sessions stay open.");
+      }
+      return next;
+    });
+  };
+
   // Keep document title synchronized with connection context
   useEffect(() => {
     if (activePeer && !showRadarWhilePaired) {
@@ -837,6 +852,9 @@ export function ClipMeshApp() {
       <AppHeader
         serverState={serverState}
         latencyMs={latencyMs}
+        pairedCount={pairedPeers.length}
+        deviceCount={devices.length}
+        discoveryEnabled={discoveryEnabled}
         historyCount={history.length}
         theme={theme}
         onToggleTheme={handleToggleTheme}
@@ -848,50 +866,73 @@ export function ClipMeshApp() {
         onReconnect={() => wsRef.current?.reconnectNow()}
       />
 
-      <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
-        {activePeer && !showRadarWhilePaired ? (
-          <SharedWorkspace
-            peer={activePeer}
-            pairedPeers={pairedPeers}
-            broadcastAll={broadcastAll}
-            channelState={peerChannelState}
-            p2pRoute={p2pRoute}
-            e2eeFingerprint={e2eeFingerprints[activePeer.id] || null}
-            clips={activePeerClips}
-            transfer={transfer}
-            isTrusted={trustedIds.includes(activePeer.id)}
-            autoSyncEnabled={autoSyncEnabled}
-            onSelectPeer={(peer) => {
-              setBroadcastAll(false);
-              setActivePeer(peer);
-            }}
-            onToggleBroadcastAll={() => setBroadcastAll((prev) => !prev)}
-            onCancelTransfer={() => rtcRef.current?.cancelActiveSend()}
-            onToggleAutoSync={handleToggleAutoSync}
-            onToggleTrust={handleToggleTrust}
-            onSendText={sendTextClip}
-            onSendFile={sendFileClip}
-            onPasteFromClipboard={handlePasteFromClipboard}
-            onBackToRadar={() => setShowRadarWhilePaired(true)}
-            onDisconnect={handleDisconnect}
-          />
-        ) : (
-          <RadarDiscovery
-            me={profile}
-            devices={devices}
-            serverState={serverState}
-            pairPin={pairPin}
-            pendingTargetId={pendingTargetId}
-            trustedIds={trustedIds}
-            onConnectDevice={handleConnectDevice}
-            onRenameSelf={handleRenameSelf}
-            onOpenPairModal={(tab = "show") => {
-              setPairModalTab(tab);
-              setPairModalOpen(true);
-            }}
-          />
-        )}
-      </main>
+      <div className="flex flex-1">
+        <DeviceSidebar
+          me={profile}
+          devices={devices}
+          activePeerId={activePeer && !showRadarWhilePaired ? activePeer.id : null}
+          pairPin={pairPin}
+          pendingTargetId={pendingTargetId}
+          trustedIds={trustedIds}
+          discoveryEnabled={discoveryEnabled}
+          onToggleDiscovery={handleToggleDiscovery}
+          onConnectDevice={handleConnectDevice}
+          onRenameSelf={handleRenameSelf}
+          onOpenPairModal={(tab) => {
+            setPairModalTab(tab);
+            setPairModalOpen(true);
+          }}
+        />
+
+        <main id="main-content" className="min-w-0 flex-1 outline-none" tabIndex={-1}>
+          {activePeer && !showRadarWhilePaired ? (
+            <SharedWorkspace
+              peer={activePeer}
+              pairedPeers={pairedPeers}
+              broadcastAll={broadcastAll}
+              channelState={peerChannelState}
+              p2pRoute={p2pRoute}
+              e2eeFingerprint={e2eeFingerprints[activePeer.id] || null}
+              clips={activePeerClips}
+              transfer={transfer}
+              isTrusted={trustedIds.includes(activePeer.id)}
+              autoSyncEnabled={autoSyncEnabled}
+              onSelectPeer={(peer) => {
+                setBroadcastAll(false);
+                setActivePeer(peer);
+              }}
+              onToggleBroadcastAll={() => setBroadcastAll((prev) => !prev)}
+              onCancelTransfer={() => rtcRef.current?.cancelActiveSend()}
+              onToggleAutoSync={handleToggleAutoSync}
+              onToggleTrust={handleToggleTrust}
+              onSendText={sendTextClip}
+              onSendFile={sendFileClip}
+              onPasteFromClipboard={handlePasteFromClipboard}
+              onBackToRadar={() => setShowRadarWhilePaired(true)}
+              onDisconnect={handleDisconnect}
+            />
+          ) : (
+            <RadarDiscovery
+              me={profile}
+              devices={devices}
+              history={history}
+              serverState={serverState}
+              pairPin={pairPin}
+              pendingTargetId={pendingTargetId}
+              trustedIds={trustedIds}
+              discoveryEnabled={discoveryEnabled}
+              onToggleDiscovery={handleToggleDiscovery}
+              onConnectDevice={handleConnectDevice}
+              onRenameSelf={handleRenameSelf}
+              onOpenPairModal={(tab = "show") => {
+                setPairModalTab(tab);
+                setPairModalOpen(true);
+              }}
+              onOpenHistory={() => setHistoryOpen(true)}
+            />
+          )}
+        </main>
+      </div>
 
       {pairingRequest && (
         <PairingApprovalModal

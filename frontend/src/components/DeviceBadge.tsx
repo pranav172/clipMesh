@@ -8,53 +8,51 @@ interface DeviceIconProps {
   className?: string;
 }
 
-export function DeviceIcon({ type, className = "h-5 w-5" }: DeviceIconProps) {
+export function DeviceIcon({ type, className = "h-4 w-4" }: DeviceIconProps) {
   switch (type) {
     case "phone":
-      return <Smartphone className={className} aria-hidden="true" />;
+      return <Smartphone className={className} strokeWidth={1.5} aria-hidden="true" />;
     case "tablet":
-      return <Tablet className={className} aria-hidden="true" />;
+      return <Tablet className={className} strokeWidth={1.5} aria-hidden="true" />;
     case "desktop":
-      return <Monitor className={className} aria-hidden="true" />;
+      return <Monitor className={className} strokeWidth={1.5} aria-hidden="true" />;
     default:
-      return <Laptop className={className} aria-hidden="true" />;
+      return <Laptop className={className} strokeWidth={1.5} aria-hidden="true" />;
   }
 }
 
 interface DeviceAvatarProps {
   type: DeviceType;
-  color: string;
-  size?: "sm" | "md" | "lg";
-  onlineDot?: "online" | "paired" | "none";
+  size?: "sm" | "md";
+  status?: "online" | "paired" | "self" | "none";
 }
 
 export function DeviceAvatar({
   type,
-  color,
-  size = "md",
-  onlineDot = "none",
+  size = "sm",
+  status = "none",
 }: DeviceAvatarProps) {
-  const dims =
-    size === "sm"
-      ? "h-9 w-9 rounded-xl"
-      : size === "lg"
-      ? "h-14 w-14 rounded-2xl"
-      : "h-11 w-11 rounded-xl";
-  const iconDims =
-    size === "sm" ? "h-4 w-4" : size === "lg" ? "h-7 w-7" : "h-5 w-5";
+  const dims = size === "md" ? "h-9 w-9" : "h-8 w-8";
+  const iconDims = size === "md" ? "h-4 w-4" : "h-[15px] w-[15px]";
+
+  const toneClass =
+    status === "paired"
+      ? "border-[var(--online)] bg-[var(--online-soft)] text-[var(--online)]"
+      : status === "self"
+      ? "border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]"
+      : "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--fg)]";
 
   return (
     <div className="relative shrink-0">
       <div
-        className={`${dims} flex items-center justify-center text-white shadow-sm`}
-        style={{ backgroundColor: color }}
+        className={`${dims} ${toneClass} flex items-center justify-center rounded-[4px] border`}
       >
         <DeviceIcon type={type} className={iconDims} />
       </div>
-      {onlineDot !== "none" && (
+      {(status === "online" || status === "paired") && (
         <span
-          className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[var(--surface)] ${
-            onlineDot === "paired" ? "bg-[var(--success)]" : "bg-[var(--accent)]"
+          className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-[1px] border border-[var(--surface)] ${
+            status === "paired" ? "bg-[var(--online)]" : "bg-[var(--accent)]"
           }`}
           aria-hidden="true"
         />
