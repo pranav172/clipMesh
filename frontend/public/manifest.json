@@ -1,0 +1,18 @@
+{
+  "name": "ClipMesh",
+  "short_name": "ClipMesh",
+  "description": "Zero-install cross-platform shared clipboard and peer-to-peer file sync.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#2563EB",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/clipmesh.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

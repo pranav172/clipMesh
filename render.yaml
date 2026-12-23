@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: clipmesh-signaling
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: clipmesh-redis
+          property: connectionString
+      - key: TURN_URL
+        sync: false
+      - key: TURN_SECRET
+        sync: false
+
+  - type: redis
+    name: clipmesh-redis
+    plan: free
+    ipAllowList: []
