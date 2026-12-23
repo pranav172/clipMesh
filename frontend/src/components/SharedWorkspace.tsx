@@ -35,6 +35,17 @@ function isApplePlatform(): boolean {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 }
 
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+function isLikelyCode(text: string): boolean {
+  if (text.includes("```")) return true;
+  const lines = text.split("\n");
+  if (lines.length >= 2) {
+    return /[{};=<>]|function |const |let |import |def |class |SELECT |curl /i.test(text);
+  }
+  return /^(npm |pnpm |git |curl |docker |python |pip |npx |uvicorn )/.test(text.trim());
+}
+
 interface SharedWorkspaceProps {
   peer: DiscoveredDevice;
   pairedPeers: DiscoveredDevice[];
@@ -505,6 +516,21 @@ export function SharedWorkspace({
                         >
                           {item.text}
                         </a>
+                      ) : HEX_COLOR_RE.test(item.text.trim()) ? (
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="h-7 w-7 shrink-0 rounded-[4px] border border-[var(--border-strong)]"
+                            style={{ backgroundColor: item.text.trim() }}
+                            aria-hidden="true"
+                          />
+                          <code translate="no" className="font-mono text-[15px] font-medium uppercase">
+                            {item.text.trim()}
+                          </code>
+                        </div>
+                      ) : isLikelyCode(item.text) ? (
+                        <pre className="overflow-x-auto font-mono text-[13px] leading-[1.6] text-[var(--fg)]">
+                          <code translate="no">{item.text}</code>
+                        </pre>
                       ) : (
                         item.text
                       )}

@@ -36,6 +36,11 @@ import {
 import { SignalingClient } from "@/lib/wsClient";
 import { PeerConnectionManager } from "@/lib/webrtc";
 import { SessionE2EE, type EncryptedEnvelope } from "@/lib/e2ee";
+import {
+  playIncomingChime,
+  requestNotificationPermission,
+  showBackgroundNotification,
+} from "@/lib/notify";
 import { AppHeader } from "./AppHeader";
 import { RadarDiscovery } from "./RadarDiscovery";
 import { PairCodeModal, PairingApprovalModal } from "./PairingModal";
@@ -92,6 +97,7 @@ export function ClipMeshApp() {
   const lastSyncedHashRef = useRef<string | null>(null);
   const pendingQrPinRef = useRef<string | null>(null);
   const pendingTrustOnAcceptRef = useRef<boolean>(false);
+  const pendingSharedTextRef = useRef<string | null>(null);
 
   profileRef.current = profile;
   activePeerRef.current = activePeer;
@@ -159,6 +165,11 @@ export function ClipMeshApp() {
         await writeClipboardTextSafely(clip.text);
       }
       appendClip(clip);
+      playIncomingChime();
+      showBackgroundNotification(
+        `ClipMesh · From ${clip.fromDeviceName}`,
+        clip.text || clip.fileName || "New clip received"
+      );
       pushToast(
         clip.kind === "link"
           ? "Link received"
@@ -357,10 +368,27 @@ export function ClipMeshApp() {
     }
 
     const params = new URLSearchParams(window.location.search);
+    let urlChanged = false;
     const qrPin = params.get("pair");
     if (qrPin && /^\d{6}$/.test(qrPin.replace(/\D/g, ""))) {
       pendingQrPinRef.current = qrPin.replace(/\D/g, "");
       params.delete("pair");
+      urlChanged = true;
+    }
+
+    // Android PWA Share Target (?title=&text=&url=)
+    const sharedParts = [params.get("url"), params.get("text"), params.get("title")]
+      .map((s) => s?.trim())
+      .filter(Boolean) as string[];
+    if (sharedParts.length > 0) {
+      pendingSharedTextRef.current = Array.from(new Set(sharedParts)).join("\n");
+      params.delete("title");
+      params.delete("text");
+      params.delete("url");
+      urlChanged = true;
+    }
+
+    if (urlChanged) {
       const cleanUrl =
         window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
       window.history.replaceState({}, "", cleanUrl);
@@ -448,10 +476,16 @@ export function ClipMeshApp() {
           break;
         }
         case "pair_incoming": {
+          const from = p.from_device as DiscoveredDevice;
+          playIncomingChime();
+          showBackgroundNotification(
+            "ClipMesh · Pairing Request",
+            `${from.name} wants to connect (code ${String(p.verification_code || "")}).`
+          );
           setPairingRequest({
             requestId: String(p.request_id),
             direction: "incoming",
-            device: p.from_device as DiscoveredDevice,
+            device: from,
             verificationCode: String(p.verification_code || ""),
             via: (p.via as PairingRequestState["via"]) || "nearby",
           });
@@ -499,6 +533,12 @@ export function ClipMeshApp() {
             }
           });
           void rtc.startConnection(peer.id, role);
+          // Flush any content shared into the installed PWA via Share Target
+          if (pendingSharedTextRef.current) {
+            const shared = pendingSharedTextRef.current;
+            pendingSharedTextRef.current = null;
+            setTimeout(() => sendTextClip(shared), 250);
+          }
           break;
         }
         case "e2ee_pubkey": {
@@ -708,6 +748,7 @@ export function ClipMeshApp() {
 
   const handleAcceptPairing = (requestId: string, trust: boolean) => {
     pendingTrustOnAcceptRef.current = trust;
+    void requestNotificationPermission();
     wsRef.current?.send("pair_accept", { request_id: requestId });
   };
 

@@ -4,8 +4,8 @@
   "description": "Cross-device shared clipboard and peer-to-peer file sync.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F4F3ED",
-  "theme_color": "#DF5025",
+  "background_color": "#F5F4EE",
+  "theme_color": "#D94F26",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -14,5 +14,14 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
