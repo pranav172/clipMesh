@@ -10,16 +10,8 @@ services:
       - key: ALLOWED_ORIGINS
         sync: false
       - key: REDIS_URL
-        fromService:
-          type: redis
-          name: clipmesh-redis
-          property: connectionString
+        sync: false
       - key: TURN_URL
         sync: false
       - key: TURN_SECRET
         sync: false
-
-  - type: redis
-    name: clipmesh-redis
-    plan: free
-    ipAllowList: []
